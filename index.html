@@ -801,8 +801,7 @@
 
       const AI_ENGINE_LABELS = {
         gas_gemini_free: '⚡ 자동 호출 (GAS/무료 API)',
-        neon_web_bridge: '✨ 학교 Pro Gemini 4 Neon 브릿지',
-        sheet_ai_formula: '📊 학교 Pro 시트 =AI() 수식'
+        neon_web_bridge: '✨ 학교 Pro Gemini 4 Neon 브릿지'
       };
 
       const BEHAVIOR_TRAIT_CHIPS = [
@@ -2404,10 +2403,6 @@ ${refs ? `[참고: 기존 교과·창체 누적 기록(일관성 유지용)]\n${
           openNeonBridgeModal(ws, targets, rephraseMode);
           return;
         }
-        if (engine === 'sheet_ai_formula') {
-          await runSheetAiFormulaMode(ws, targets);
-          return;
-        }
 
         if (!state.config.gasUrl || !state.config.gasToken) {
           showToast('GAS가 미연결 상태입니다. [GAS·AI 연결 설정]에서 연결하거나 [Gemini 4 Neon 브릿지 모드]를 선택해 주세요.', 'warn');
@@ -2555,22 +2550,6 @@ ${refs ? `[참고: 기존 교과·창체 누적 기록(일관성 유지용)]\n${
         document.getElementById('neonBridgeModalBackdrop').classList.add('hidden');
         renderTab2Workspace();
         showToast(`Gemini 4 Neon 결과 ${applied}명 자동 분배 및 6중 검증 완료!`, 'success');
-      }
-
-      async function runSheetAiFormulaMode(ws, targets) {
-        if (!state.config.gasUrl || !state.config.gasToken) {
-          showToast('학교 Pro =AI() 수식 모드는 GAS 연결이 필요합니다.', 'warn');
-          return;
-        }
-        await syncTab2ToGas(true);
-        const rowIndices = targets.map((t) => t.idx + 2);
-        const res = await callGasApi('applySheetAiFormulas', {
-          tab2Name: ws.tab2Name,
-          promptPrefix: `초등학교 ${ws.meta?.grade || 1}학년 담임교사 입장에서 아래 요약으로 표준국어대사전 음슴체·현재형 평가문을 작성해줘.`,
-          rowIndices
-        });
-        if (res.ok) showToast(`구글 시트 탭 2에 =AI() 수식 ${res.appliedCount}건 삽입 완료!`, 'success');
-        else showToast('=AI() 수식 삽입 실패: ' + res.error, 'error');
       }
 
       function renderTab2Workspace() {
