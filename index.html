@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>초등 수행평가·창체·행발 올인원 AI 워크스페이스</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard 폰트 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    * { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+    body { background-color: #f8fafc; color: #0f172a; }
+
+    /* 바깥 클릭 차단 시 모달 미세 흔들림 애니메이션 */
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake {
+      animation: gentleShake 0.32s ease-in-out;
+    }
+
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       상단 헤더: 앱 타이틀, 4-모드 전환 탭, 백업/연결 상태 및 설정 버튼
+       ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6">
+      <!-- 1단: 브랜드 + 연결/백업 상태 + 액션 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 py-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+            초
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+              초등 수행평가·창체·행발 올인원 AI
+            </h1>
+            <p class="text-xs text-slate-500">
+              2022 개정 교육과정 · 2026 초등 생기부 기재요령 최적화
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 로컬 자동 백업 상태 뱃지 -->
+          <div id="backupStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="backupStatusText">로컬 자동 백업 대기</span>
+          </div>
+
+          <!-- GAS 연결 상태 뱃지 -->
+          <button type="button" id="btnOpenSettings" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+            <span id="gasStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="gasStatusLabel">GAS·AI 연결 설정</span>
+          </button>
+
+          <!-- 새 평가 설정 팝업 열기 버튼 -->
+          <button type="button" id="btnOpenSetupModal" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            <span>＋ 새 평가 설정</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2단: 상단 4-모드 워크스페이스 전환 탭 -->
+      <nav class="flex items-center gap-1.5 py-2 overflow-x-auto" aria-label="4-모드 워크스페이스 전환">
+        <button type="button" data-mode="subject" class="mode-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>📘</span><span>교과 수행평가</span>
+        </button>
+        <button type="button" data-mode="creative_auto_club" class="mode-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🎨</span><span>창체 (자율·자치+동아리)</span>
+        </button>
+        <button type="button" data-mode="creative_career" class="mode-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🧭</span><span>창체 (진로활동)</span>
+        </button>
+        <button type="button" data-mode="behavior" class="mode-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5">
+          <span>💛</span><span>행동특성 및 종합의견</span>
+        </button>
+
+        <div class="ml-auto hidden md:flex items-center gap-2 pl-4">
+          <span class="text-xs text-slate-400">AI 엔진:</span>
+          <span id="headerAiEngineBadge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">
+            ⚡ 자동 호출 (GAS/무료 API)
+          </span>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       메인 워크스페이스 영역
+       ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- 현재 워크스페이스 상태 바 (설정 완료 시 활성화) -->
+    <section id="activeWorkspaceBanner" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="wsModeBadge" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700">교과 수행평가</span>
+            <span id="wsSyncBadge" class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600">로컬 워크스페이스</span>
+          </div>
+          <h2 id="wsTitleText" class="text-lg font-bold text-slate-900">워크스페이스 제목</h2>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <span>📄 탭 1: <strong id="wsTab1Name" class="text-slate-700">-</strong></span>
+            <span>✨ 탭 2: <strong id="wsTab2Name" class="text-slate-700">-</strong></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- 탭 1 / 탭 2 전환 세그먼트 -->
+          <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <button type="button" id="btnSwitchTab1" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-sm">
+              1️⃣ 탭 1: 기초·평가요소 입력
+            </button>
+            <button type="button" id="btnSwitchTab2" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">
+              2️⃣ 탭 2: AI 생성·최종 검수
+            </button>
+          </div>
+          <button type="button" id="btnEditCurrentSetup" class="px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+            ⚙️ 평가 설정 수정
+          </button>
+          <button type="button" id="btnManualSave" class="px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
+            💾 즉시 백업
+          </button>
+        </div>
+      </div>
+
+      <!-- 설정 요약 칩 영역 (평가항목, 문장 공식, 활동 풀, 토글 상태) -->
+      <div id="wsMetaSummaryBar" class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+    </section>
+
+    <!-- 초기 빈 상태 (워크스페이스 미생성 시 표시) -->
+    <section id="emptyWelcomeView" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center space-y-6">
+      <div class="mx-auto w-16 h-16 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-3xl">
+        📝
+      </div>
+      <div class="max-w-xl mx-auto space-y-2">
+        <h2 class="text-2xl font-bold text-slate-900">
+          새 평가 워크스페이스를 시작해 볼까요?
+        </h2>
+        <p class="text-sm text-slate-600 leading-relaxed">
+          학년도·학기·학년·반과 <strong>2022 개정 교육과정 공식 평가영역</strong>, 가변 평가항목(1~N개), 다중 수업 활동 풀을 설정하면
+          개인 구글 시트에 <strong>쌍둥이 2-탭(평가요소 / 평가결과)</strong>이 자동 생성되고 즉시 입력 화면으로 전환됩니다.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button type="button" id="btnWelcomeStart" class="px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-md transition">
+          ✨ 현재 모드로 평가 설정 팝업 열기
+        </button>
+        <button type="button" id="btnWelcomeConnect" class="px-5 py-3 rounded-xl text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+          🔗 개인 구글 스크립트(GAS) 먼저 연결하기
+        </button>
+      </div>
+
+      <!-- 로컬에 자동 백업된 최근 워크스페이스 목록 -->
+      <div id="recentWorkspacesBox" class="hidden max-w-3xl mx-auto pt-6 border-t border-slate-100 text-left">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-bold text-slate-800">📂 최근 자동 백업된 워크스페이스 (이어서 작업하기)</h3>
+          <span class="text-xs text-slate-400">브라우저 로컬 안전 저장</span>
+        </div>
+        <div id="recentWorkspacesList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 탭 1 / 탭 2 전환 컨텐츠 (Phase 2 전환 검증 및 Phase 3~5 확장 슬롯) -->
+    <section id="workspaceContentArea" class="hidden space-y-4">
+      <!-- 탭 1 패널 -->
+      <div id="tab1Panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">1️⃣ 탭 1: 기초·평가요소 고속 입력 화면</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              설정 팝업의 평가항목(1~N개)과 활동 풀이 자동 반영되었습니다. Phase 3에서 나이스(NEIS)형 체크박스 일괄적용 테이블이 이 자리에 탑재됩니다.
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+            Phase 2 전환 완료 · Phase 3 준비됨
+          </span>
+        </div>
+
+        <!-- 생성될 동적 열(헤더) 미리보기 -->
+        <div class="space-y-2">
+          <div class="text-xs font-semibold text-slate-700">📌 구글 시트 탭 1 자동 매핑 헤더 미리보기 (열 밀림 방지 구조)</div>
+          <div id="tab1DynamicHeadersPreview" class="flex flex-wrap gap-1.5 p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+        </div>
+      </div>
+
+      <!-- 탭 2 패널 -->
+      <div id="tab2Panel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">2️⃣ 탭 2: AI 중간 결과값 & 교사 최종 검수 화면</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Phase 4~5에서 6중 품질 제어장치, 학급 내 어휘 순환, 소리 내어 읽기 퇴고, 엑셀 출력 기능이 탑재됩니다.
+            </p>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">
+            쌍둥이 탭 2 동기화 준비됨
+          </span>
+        </div>
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          설정된 AI 엔진(<strong id="tab2AiEngineText">-</strong>)과 구문 제어 규칙이 대기 중입니다.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       [핵심 모달 1] 4-모드 평가 설정 팝업 (바깥 클릭·ESC 닫힘 방지 보호장치)
+       ===================================================================== -->
+  <div id="setupModalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div id="setupModalCard" class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
+      <!-- 모달 헤더 -->
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="modalModeTag" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 text-indigo-700">📘 교과 수행평가</span>
+            <span class="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+              🛡️ 오작동 보호: 바깥 클릭으로 닫히지 않음
+            </span>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 mt-1">평가 기본 정보 · 2022 개정 영역 · 다중 활동 풀 설정</h2>
+        </div>
+        <button type="button" id="btnCloseSetupModal" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-200/70 transition">
+          ✕ 닫기
+        </button>
+      </div>
+
+      <!-- 모달 본문 (스크롤) -->
+      <div class="p-6 overflow-y-auto space-y-6 text-sm">
+
+        <!-- 1. 기본 학급 정보 (단위 자동 완성: [학년도][학기][학년][반]) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">1</span>
+              기본 학급 정보 <span class="text-xs font-normal text-slate-500">(숫자만 선택하면 단위가 자동 완성됩니다)</span>
+            </h3>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- 학년도 -->
+            <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 bg-white">
+              <select id="inputYear" class="w-full px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none bg-transparent">
+                <option value="2026">2026</option>
+                <option value="2027" selected>2027</option>
+                <option value="2028">2028</option>
+                <option value="2029">2029</option>
+              </select>
+              <span class="px-2.5 py-2.5 bg-slate-100 text-slate-600 text-xs font-bold border-l border-slate-200 whitespace-nowrap">학년도</span>
+            </div>
+
+            <!-- 학기 (교과 모드에서 핵심, 창체/행발에서도 참고) -->
+            <div id="semesterFieldWrap" class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 bg-white">
+              <select id="inputSemester" class="w-full px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none bg-transparent">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+              </select>
+              <span class="px-2.5 py-2.5 bg-slate-100 text-slate-600 text-xs font-bold border-l border-slate-200 whitespace-nowrap">학기</span>
+            </div>
+
+            <!-- 학년 -->
+            <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 bg-white">
+              <select id="inputGrade" class="w-full px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none bg-transparent">
+                <option value="1" selected>1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+              </select>
+              <span class="px-2.5 py-2.5 bg-slate-100 text-slate-600 text-xs font-bold border-l border-slate-200 whitespace-nowrap">학년</span>
+            </div>
+
+            <!-- 반 -->
+            <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden focus-within:ring-2 focus-within:ring-indigo-500 bg-white">
+              <input id="inputClassNum" type="number" min="1" max="30" value="4" class="w-full px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none" />
+              <span class="px-2.5 py-2.5 bg-slate-100 text-slate-600 text-xs font-bold border-l border-slate-200 whitespace-nowrap">반</span>
+            </div>
+          </div>
+
+          <!-- 실시간 자동 생성 시트명 미리보기 -->
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs space-y-1">
+            <div class="font-semibold text-indigo-900">📑 자동 생성될 개인 구글 시트 쌍둥이 탭 이름 미리보기</div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-indigo-800">
+              <span>• 탭 1: <strong id="previewTab1Name">-</strong></span>
+              <span>• 탭 2: <strong id="previewTab2Name">-</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [모드 A] 교과 수행평가 전용 섹션
+             =============================================================== -->
+        <div id="sectionSubjectOnly" class="space-y-6">
+          <!-- 2. 과목 & 2022 개정 공식 영역 프리셋 -->
+          <div class="space-y-3">
+            <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+              과목 및 2022 개정 교육과정 공식 평가영역
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">과목 선택</label>
+                <select id="inputSubject" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                  <!-- 학년에 따라 JS가 2022 개정 과목 목록 동적 렌더링 -->
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">
+                  평가영역 <span class="font-normal text-slate-400">(아래 2022 개정 공식 칩 클릭 또는 직접 입력)</span>
+                </label>
+                <input id="inputDomain" type="text" placeholder="예: 읽기, 매체" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+
+            <!-- 2022 개정 공식 영역 칩 팔레트 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="text-xs font-semibold text-slate-600">✨ 2022 개정 교육과정 공식 영역 추천 (클릭하여 추가/제거)</div>
+              <div id="domainPresetChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 성취기준 & 평가요소 -->
+            <div class="grid grid-cols-1 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">성취기준</label>
+                <textarea id="inputStandards" rows="3" placeholder="예: [2국02-01] 글자, 단어, 문장, 짧은 글을 정확하게 소리 내어 읽는다." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">평가요소 (핵심 평가 과제)</label>
+                <input id="inputEvalElement" type="text" placeholder="예: 여러 가지 주제의 낱말을 익히고 일상의 다양한 매체를 활용하여 읽기" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 가변 평가항목 (1개 ~ N개) + 실시간 문장 분할 공식 미리보기 -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">3</span>
+                평가를 위한 가변 항목 (1개 ~ N개)
+              </h3>
+              <button type="button" id="btnAddEvalItem" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+                ＋ 평가항목 추가
+              </button>
+            </div>
+
+            <div id="dynamicItemsContainer" class="space-y-2"></div>
+
+            <!-- 구문 제어 엔진(Syntax Engine) 실시간 공식 안내 -->
+            <div id="syntaxFormulaPreview" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+              <!-- JS로 실시간 계산 표시 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [모드 B] 창체 (자율·자치 + 동아리) 전용 섹션
+             =============================================================== -->
+        <div id="sectionCreativeAutoClubOnly" class="hidden space-y-4">
+          <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+            2026 초등 창체(자율·자치 + 동아리) 출력 구조 및 동아리 설정
+          </h3>
+
+          <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+            <div class="text-xs font-bold text-amber-900">⭐ 2026 초등 나이스(NEIS) 입력 방식 선택</div>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-800">
+                <input type="radio" name="creativeOutputMode" value="integrated" checked class="accent-indigo-600" />
+                <span>자율·자치 + 동아리 1개 란 통합 출력 (2026 초등 나이스 표준 권장)</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer font-semibold text-slate-700">
+                <input type="radio" name="creativeOutputMode" value="separated" class="accent-indigo-600" />
+                <span>영역별 개별 분리 출력 (학교 내부 취합용)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">학급 주요 동아리명 (예: 전통놀이부, 그림책 읽기부)</label>
+              <input id="inputClubName" type="text" placeholder="학생별로 다르면 비워두고 탭 1에서 개별 입력 가능" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">동아리 핵심 활동 내용</label>
+              <input id="inputClubActivityDesc" type="text" placeholder="예: 협동 놀이 규칙 지키기, 그림책 낭독 및 감상 나누기" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [모드 C] 창체 (진로활동) 전용 섹션
+             =============================================================== -->
+        <div id="sectionCreativeCareerOnly" class="hidden space-y-4">
+          <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+            2026 초등 창체(진로활동) 핵심 방향 설정
+          </h3>
+          <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
+            진로활동은 2026 초등 나이스에서 <strong>별도 란</strong>으로 입력됩니다. 아래 다중 활동 풀에 학급에서 진행한 진로탐색 활동을 등록해 두시면 학생별 흥미·특기와 자연스럽게 연결됩니다.
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">학년 진로교육 중점 목표 (선택)</label>
+            <input id="inputCareerFocus" type="text" placeholder="예: 자신의 흥미와 강점을 발견하고 주변의 다양한 직업 세계 탐색하기" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [모드 D] 행동특성 및 종합의견(행발) 전용 섹션
+             =============================================================== -->
+        <div id="sectionBehaviorOnly" class="hidden space-y-4">
+          <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">2</span>
+            행동특성 및 종합의견(행발) 핵심 인성 칩 & 환각 방지 기준
+          </h3>
+          <div class="p-4 rounded-xl bg-rose-50/70 border border-rose-200 text-xs text-rose-900 space-y-1">
+            <div class="font-bold">🛡️ 2026 생기부 AI 활용 주의사항 · 사실 기반 엄격 모드 활성화</div>
+            <p>교사가 입력하지 않은 직책(반장·회장), 수상 경력, 가짜 일화를 AI가 절대 지어내지 못하도록 차단하며, 부정적 낙인 표현(산만함 단독, 의학적 진단 등)은 변화·지도 과정 표현으로 안전하게 순화합니다.</p>
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-slate-600 mb-2">기본 탑재 핵심 인성·역량 칩 (탭 1에서 학생별 1~3개 원클릭 선택)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">배려·나눔</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">협력·소통</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">책임감·규칙준수</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">자기관리·주도성</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">갈등해결·타인존중</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">학습태도·끈기</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">리더십</span>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">밝음·긍정성</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [공통 4] 다중 수업/창체 활동 풀 (Activity Pool) & 3가지 반영 토글
+             (행발 모드에서는 숨김)
+             =============================================================== -->
+        <div id="sectionActivityPool" class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">4</span>
+              <span id="activityPoolTitle">다중 수업 활동 풀 (Activity Pool) & 반영 토글</span>
+            </h3>
+            <span class="text-xs text-slate-400">학급 내 복붙 방지 · 1절 1활동 자동 분산</span>
+          </div>
+
+          <!-- 활동 입력 + 추가 버튼 -->
+          <div class="flex gap-2">
+            <input id="inputNewActivity" type="text" placeholder="교실 활동 입력 후 Enter (예: 그림책 읽기, 낱말 카드 놀이, 짝과 낭독하기)" class="flex-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            <button type="button" id="btnAddActivityTag" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white transition whitespace-nowrap">
+              ＋ 활동 추가
+            </button>
+          </div>
+
+          <!-- 등록된 활동 태그 목록 -->
+          <div id="activityTagsContainer" class="flex flex-wrap gap-2 min-h-[38px] p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <!-- JS 동적 렌더링 -->
+          </div>
+
+          <!-- 3가지 반영 방식 토글 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="activity-toggle-card cursor-pointer p-3 rounded-xl border border-slate-200 hover:border-indigo-300 transition flex items-start gap-2">
+              <input type="radio" name="activityMode" value="smart" checked class="mt-0.5 accent-indigo-600" />
+              <div>
+                <div class="text-xs font-bold text-slate-900">📏 스마트 길이 맞춤 (권장)</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">짧으면 2~3개 조합, 길면 1개 순환</div>
+              </div>
+            </label>
+            <label class="activity-toggle-card cursor-pointer p-3 rounded-xl border border-slate-200 hover:border-indigo-300 transition flex items-start gap-2">
+              <input type="radio" name="activityMode" value="rotate_one" class="mt-0.5 accent-indigo-600" />
+              <div>
+                <div class="text-xs font-bold text-slate-900">🎯 1개 순환 배정</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">학생마다 1개씩 분산(중복 최소화)</div>
+              </div>
+            </label>
+            <label class="activity-toggle-card cursor-pointer p-3 rounded-xl border border-slate-200 hover:border-indigo-300 transition flex items-start gap-2">
+              <input type="radio" name="activityMode" value="multi" class="mt-0.5 accent-indigo-600" />
+              <div>
+                <div class="text-xs font-bold text-slate-900">✨ 여러 개 선택 반영</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">최대 2~3개 활동을 자연 분산 배치</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             [공통 5] 문체·척도 라벨·교사 본인 말투 샘플(Few-Shot)
+             =============================================================== -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-xs flex items-center justify-center">5</span>
+            편안한 교사체 · 척도 라벨 · 내 말투 샘플 (선택)
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="font-bold text-slate-700">성취수준 표시 라벨</div>
+              <div class="flex gap-4">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="levelLabelStyle" value="sang_jung_ha" checked class="accent-indigo-600" />
+                  <span>상 / 중 / 하</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="levelLabelStyle" value="jalham_botong" class="accent-indigo-600" />
+                  <span>잘함 / 보통 / 노력요함</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="font-bold text-slate-700">부드러운 흐름(소프트 랜딩) & 연결어</div>
+              <div class="flex flex-wrap gap-3">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkSoftLanding" type="checkbox" checked class="accent-indigo-600" />
+                  <span>강점 우선 → 성장 마무리</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input id="chkAllowContrast" type="checkbox" class="accent-indigo-600" />
+                  <span>전환 시 -(으)나 허용</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">
+              선생님 평소 말투 샘플 (1~2문장 · 브라우저에 저장되어 매번 재사용됨)
+            </label>
+            <textarea id="inputTeacherToneSample" rows="2" placeholder="예: 글자와 낱말을 또박또박 소리 내어 읽고, 일상의 매체 자료에 호기심을 보이며, 낭송 활동에 즐겁게 참여함." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- 모달 푸터 -->
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs text-slate-500">
+          확인을 누르면 중복 여부를 검사한 뒤 쌍둥이 시트(탭 1·2)를 준비하고 입력 화면으로 이동합니다.
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelSetupModal" class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 transition">
+            취소
+          </button>
+          <button type="button" id="btnConfirmSetupModal" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+            ✅ 확인 및 입력 화면으로 전환
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       [모달 2] GAS & AI 3-모드 연결 설정 팝업
+       ===================================================================== -->
+  <div id="settingsModalBackdrop" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="settingsModalCard" class="bg-white w-full max-w-xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">🔗 개인 구글 스크립트(GAS) & AI 엔진 설정</h2>
+        <button type="button" id="btnCloseSettingsModal" class="text-slate-400 hover:text-slate-700 text-sm font-bold">✕</button>
+      </div>
+      <div class="p-6 space-y-5 text-sm max-h-[75vh] overflow-y-auto">
+        <!-- GAS 연결 -->
+        <div class="space-y-3">
+          <div class="text-xs font-bold text-indigo-700">1. 개인 전용 Google Apps Script (Phase 1 배포 정보)</div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">GAS 웹 앱 URL</label>
+            <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">내 전용 비밀 토큰 (TCHR_...)</label>
+            <input id="cfgGasToken" type="password" placeholder="시트 상단 메뉴에서 발급받은 비밀 토큰 입력" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="gasTestResultText" class="text-xs text-slate-500">미연결 시에도 로컬 백업 모드로 모든 화면을 테스트할 수 있습니다.</span>
+            <button type="button" id="btnTestGasConnection" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white whitespace-nowrap">
+              연결 테스트
+            </button>
+          </div>
+        </div>
+
+        <!-- AI 3-모드 엔진 선택 -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-100">
+          <div class="text-xs font-bold text-indigo-700">2. 제미나이(Gemini) 호출 방식 선택 (듀얼 계정 최적화)</div>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="cfgAiEngine" value="gas_gemini_free" checked class="mt-0.5 accent-indigo-600" />
+            <div class="text-xs">
+              <div class="font-bold text-slate-900">⚡ 자동 호출 모드 (개인 무료 API 키 / Code.gs 경유)</div>
+              <div class="text-slate-500 mt-0.5">버튼 한 번으로 학급 전체 자동 생성 (이름·번호 비식별화 전송, 비용 0원)</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="cfgAiEngine" value="neon_web_bridge" class="mt-0.5 accent-indigo-600" />
+            <div class="text-xs">
+              <div class="font-bold text-slate-900">✨ 학교 Pro 'Gemini 4 Neon' 원클릭 브릿지 모드</div>
+              <div class="text-slate-500 mt-0.5">최적화된 프롬프트를 원클릭 복사 → 학교 계정 Neon에 붙여넣기 → 결과 자동 분배 (0원·최고 문체)</div>
+            </div>
+          </label>
+          <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="cfgAiEngine" value="sheet_ai_formula" class="mt-0.5 accent-indigo-600" />
+            <div class="text-xs">
+              <div class="font-bold text-slate-900">📊 학교 Pro 구글 시트 내장 =AI() 수식 모드</div>
+              <div class="text-slate-500 mt-0.5">탭 2에 구글 시트 =AI() 수식을 자동 삽입 (교육 Pro 월 25,000회 혜택 활용)</div>
+            </div>
+          </label>
+        </div>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" id="btnCancelSettings" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700">닫기</button>
+        <button type="button" id="btnSaveSettings" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">설정 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       [모달 3] 중복 시트 감지 커스텀 확인 모달 (alert/confirm 미사용)
+       ===================================================================== -->
+  <div id="duplicateModalBackdrop" class="hidden fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center gap-2 text-amber-600 font-bold text-base">
+        <span>⚠️</span><span>동일한 이름의 평가 시트가 이미 존재합니다</span>
+      </div>
+      <p id="duplicateModalMessage" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" id="btnDupLoadExisting" class="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition">
+          📂 기존 시트 불러와서 이어서 작업하기 (권장)
+        </button>
+        <button type="button" id="btnDupCreateNew" class="w-full py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+          📄 새 번호 (2) 붙여서 새로 만들기
+        </button>
+        <button type="button" id="btnDupCancel" class="w-full py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-50 transition">
+          취소하고 설정 수정하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       [모달 4] 뒤로가기 / 화면 이탈 방지 커스텀 확인 모달
+       ===================================================================== -->
+  <div id="leaveGuardModalBackdrop" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center gap-2 text-rose-600 font-bold text-base">
+        <span>🛡️</span><span>이 화면에서 나가시겠습니까?</span>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        실수로 뒤로가기를 누르셨다면 <strong>[계속 작업하기]</strong>를 눌러주세요.<br />
+        현재까지의 설정과 입력 내용은 브라우저에 자동 백업되어 있습니다.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="btnStayOnPage" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">
+          계속 작업하기
+        </button>
+        <button type="button" id="btnLeavePage" class="px-4 py-2 rounded-xl text-xs font-semibold border border-slate-300 text-slate-600 hover:bg-slate-50">
+          나가기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 우측 하단 Toast 알림 컨테이너 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- =====================================================================
+       JavaScript 엔진 (Phase 2: 프리셋, 구문 계산기, 보호장치, 로컬 백업, GAS 클라이언트)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+       * 1. 2022 개정 교육과정 초등 전 교과 공식 영역 마스터 프리셋
+       * ------------------------------------------------------------------- */
+      const CURRICULUM_2022 = {
+        '국어': ['듣기·말하기', '읽기', '쓰기', '문법', '문학', '매체'],
+        '수학': ['수와 연산', '변화와 관계', '도형과 측정', '자료와 가능성'],
+        '바른 생활': ['우리는 누구로 살아갈까', '우리는 어디서 살아갈까', '우리는 지금 어떻게 살아갈까', '우리는 무엇을 하며 살아갈까'],
+        '슬기로운 생활': ['우리는 누구로 살아갈까', '우리는 어디서 살아갈까', '우리는 지금 어떻게 살아갈까', '우리는 무엇을 하며 살아갈까'],
+        '즐거운 생활': ['우리는 누구로 살아갈까', '우리는 어디서 살아갈까', '우리는 지금 어떻게 살아갈까', '우리는 무엇을 하며 살아갈까'],
+        '사회': ['지리', '역사', '일반사회(정치·법·경제·사회·문화)'],
+        '도덕': ['자신과의 관계', '타인과의 관계', '사회·공동체와의 관계', '자연과의 관계'],
+        '과학': ['운동과 에너지', '물질', '생명', '지구와 우주', '과학과 사회'],
+        '체육': ['운동', '스포츠', '표현'],
+        '음악': ['연주', '감상', '창작'],
+        '미술': ['미적 체험', '표현', '감상'],
+        '영어': ['이해', '표현'],
+        '실과': ['인간 발달과 주도적 삶', '생활환경과 지속가능한 선택', '기술적 문제해결과 혁신', '지속가능한 기술과 융합', '디지털 사회와 인공지능'],
+        '학교자율시간': ['학교 자체 편성 영역']
+      };
+
+      const SUBJECTS_BY_GRADE_GROUP = {
+        '1-2': ['국어', '수학', '바른 생활', '슬기로운 생활', '즐거운 생활'],
+        '3-4': ['국어', '수학', '사회', '도덕', '과학', '체육', '음악', '미술', '영어', '학교자율시간'],
+        '5-6': ['국어', '수학', '사회', '도덕', '과학', '실과', '체육', '음악', '미술', '영어', '학교자율시간']
+      };
+
+      const MODE_LABELS = {
+        subject: { icon: '📘', name: '교과 수행평가' },
+        creative_auto_club: { icon: '🎨', name: '창체 (자율·자치+동아리)' },
+        creative_career: { icon: '🧭', name: '창체 (진로활동)' },
+        behavior: { icon: '💛', name: '행동특성 및 종합의견' }
+      };
+
+      const AI_ENGINE_LABELS = {
+        gas_gemini_free: '⚡ 자동 호출 (GAS/무료 API)',
+        neon_web_bridge: '✨ 학교 Pro Gemini 4 Neon 브릿지',
+        sheet_ai_formula: '📊 학교 Pro 시트 =AI() 수식'
+      };
+
+      const STORAGE_KEYS = {
+        CONFIG: 'elem_assess_app_config_v2',
+        WORKSPACES: 'elem_assess_workspaces_v2',
+        ACTIVE_ID: 'elem_assess_active_ws_id_v2',
+        TONE_SAMPLE: 'elem_assess_teacher_tone_v2'
+      };
+
+      /* -------------------------------------------------------------------
+       * 2. 앱 전역 상태
+       * ------------------------------------------------------------------- */
+      const state = {
+        currentMode: 'subject',
+        activeWorkspaceId: null,
+        activeTab: 'tab1', // 'tab1' | 'tab2'
+        isEditingExistingSetup: false,
+        pendingDuplicateMeta: null,
+        config: {
+          gasUrl: '',
+          gasToken: '',
+          aiEngine: 'gas_gemini_free'
+        },
+        workspaces: {}, // { workspaceId: { workspaceId, mode, tab1Name, tab2Name, meta, tab1Rows, tab2Rows, updatedAt, syncedToGas } }
+        draftItems: [
+          { name: '발음의 정확도', category: '과정·기능' },
+          { name: '단어 이해', category: '지식·이해' },
+          { name: '태도', category: '가치·태도' }
+        ],
+        draftActivities: ['그림책 읽기', '낱말 카드 놀이', '동시 낭송']
+      };
+
+      let backupDebounceTimer = null;
+      let allowRealLeave = false;
+
+      /* -------------------------------------------------------------------
+       * 3. 유틸리티: Toast 알림 (alert 금지 원칙 준수) & 안전한 텍스트 처리
+       * ------------------------------------------------------------------- */
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const colors = {
+          info: 'bg-slate-900 text-white border-slate-700',
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          warn: 'bg-amber-500 text-white border-amber-400',
+          error: 'bg-rose-600 text-white border-rose-500'
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      /**
+       * 평가항목 수(N)에 따른 정밀 문장 분할·결합 공식 계산 (Syntax Engine)
+       */
+      function computeSentenceBlueprint(itemCount) {
+        const n = Math.max(1, Number(itemCount) || 1);
+        const sentenceCount = Math.ceil(n / 3);
+        let splits = [];
+        if (n === 1) splits = [1];
+        else if (n === 2) splits = [2];
+        else if (n === 3) splits = [3];
+        else if (n === 4) splits = [2, 2];
+        else if (n === 5) splits = [3, 2];
+        else if (n === 6) splits = [3, 3];
+        else {
+          let rem = n;
+          while (rem > 0) {
+            if (rem === 4) { splits.push(2, 2); rem = 0; }
+            else if (rem >= 3) { splits.push(3); rem -= 3; }
+            else { splits.push(rem); rem = 0; }
+          }
+        }
+        const patternStr = splits
+          .map((cnt) => (cnt === 1 ? '~음.' : cnt === 2 ? '~고, ~음.' : '~고, ~며, ~음.'))
+          .join(' ');
+        const recommendedChars = sentenceCount === 1 ? '100자 미만' : sentenceCount === 2 ? '160~180자 미만' : '220~250자 미만';
+        return { n, sentenceCount, splits, patternStr, recommendedChars };
+      }
+
+      /**
+       * 모드별 쌍둥이 시트명 생성 (GAS 백엔드 buildTwinTabNames_ 와 100% 동일 규칙)
+       */
+      function buildTwinTabNames(meta) {
+        const mode = meta.mode || 'subject';
+        const year = String(meta.year || '').trim();
+        const semester = String(meta.semester || '').trim();
+        const grade = String(meta.grade || '').trim();
+        const classNum = String(meta.classNum || '').trim();
+        const subject = String(meta.subject || '').trim();
+        const domain = String(meta.domain || '').trim();
+
+        let base = '';
+        let tab1Suffix = '';
+        let tab2Suffix = '';
+
+        if (mode === 'subject') {
+          base = `${year}학년도 ${semester}학기 ${grade}학년 ${classNum}반 ${subject} ${domain}`.replace(/\s+/g, ' ').trim();
+          tab1Suffix = '평가요소';
+          tab2Suffix = '평가';
+        } else if (mode === 'creative_auto_club') {
+          base = `${year}학년도 ${grade}학년 ${classNum}반 창체(자율·동아리)`.replace(/\s+/g, ' ').trim();
+          tab1Suffix = '활동요소';
+          tab2Suffix = '평가';
+        } else if (mode === 'creative_career') {
+          base = `${year}학년도 ${grade}학년 ${classNum}반 창체(진로)`.replace(/\s+/g, ' ').trim();
+          tab1Suffix = '활동요소';
+          tab2Suffix = '평가';
+        } else {
+          base = `${year}학년도 ${grade}학년 ${classNum}반 행동특성`.replace(/\s+/g, ' ').trim();
+          tab1Suffix = '기초자료';
+          tab2Suffix = '종합의견';
+        }
+
+        const cleanBase = base.replace(/[:\\\/\?\*\[\]]/g, '').slice(0, 82).trim();
+        return {
+          tab1Name: `${cleanBase} ${tab1Suffix}`.trim(),
+          tab2Name: `${cleanBase} ${tab2Suffix}`.trim()
+        };
+      }
+
+      function buildTab1HeadersPreview(meta) {
+        const base = ['학년', '반', '번호', '이름'];
+        if (meta.mode === 'subject') {
+          const cols = [];
+          (meta.items || []).forEach((it, idx) => {
+            const label = (it.name || `평가항목 ${idx + 1}`).trim();
+            cols.push(label, `${label}_메모`);
+          });
+          return base.concat(cols, ['개별고정활동', '최종동기화']);
+        }
+        if (meta.mode === 'creative_auto_club') {
+          return base.concat(['자율·자치 활동', '자율·자치 참여도', '자율·자치 역할·메모', '동아리명', '동아리 활동', '동아리 참여도', '동아리 역할·메모', '개별고정활동', '최종동기화']);
+        }
+        if (meta.mode === 'creative_career') {
+          return base.concat(['진로 흥미·특기', '진로 활동', '진로 참여도', '진로 역할·메모', '개별고정활동', '최종동기화']);
+        }
+        return base.concat(['핵심 인성 칩', '구체적 행동 사례', '성장·변화 유형', '성장·변화 메모', '최종동기화']);
+      }
+
+      /* -------------------------------------------------------------------
+       * 4. 로컬 수시 자동 백업 엔진 (Zero Data Loss)
+       * ------------------------------------------------------------------- */
+      function loadFromLocalStorage() {
+        try {
+          const savedCfg = localStorage.getItem(STORAGE_KEYS.CONFIG);
+          if (savedCfg) state.config = Object.assign(state.config, JSON.parse(savedCfg));
+
+          const savedWs = localStorage.getItem(STORAGE_KEYS.WORKSPACES);
+          if (savedWs) state.workspaces = JSON.parse(savedWs);
+
+          const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_ID);
+          if (savedActive && state.workspaces[savedActive]) {
+            state.activeWorkspaceId = savedActive;
+            state.currentMode = state.workspaces[savedActive].mode || 'subject';
+          }
+
+          const savedTone = localStorage.getItem(STORAGE_KEYS.TONE_SAMPLE);
+          if (savedTone) {
+            document.getElementById('inputTeacherToneSample').value = savedTone;
+          }
+        } catch (err) {
+          console.error('로컬 백업 복구 오류:', err);
+        }
+      }
+
+      function scheduleLocalBackup(immediate = false) {
+        const badgeText = document.getElementById('backupStatusText');
+        badgeText.textContent = '백업 저장 중...';
+
+        const performSave = () => {
+          try {
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+            localStorage.setItem(STORAGE_KEYS.WORKSPACES, JSON.stringify(state.workspaces));
+            if (state.activeWorkspaceId) {
+              localStorage.setItem(STORAGE_KEYS.ACTIVE_ID, state.activeWorkspaceId);
+            }
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+            badgeText.textContent = `로컬 저장됨 ${hh}:${mm}:${ss}`;
+          } catch (err) {
+            badgeText.textContent = '로컬 저장 실패';
+            console.error(err);
+          }
+        };
+
+        clearTimeout(backupDebounceTimer);
+        if (immediate) performSave();
+        else backupDebounceTimer = setTimeout(performSave, 450);
+      }
+
+      /* -------------------------------------------------------------------
+       * 5. GAS 백엔드 통신 클라이언트 (CORS 안전 text/plain POST)
+       * ------------------------------------------------------------------- */
+      async function callGasApi(action, payload = {}) {
+        if (!state.config.gasUrl || !state.config.gasToken) {
+          return { ok: false, offline: true, error: 'GAS URL 또는 비밀 토큰이 설정되지 않았습니다.' };
+        }
+        try {
+          const response = await fetch(state.config.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action,
+              token: state.config.gasToken,
+              payload
+            })
+          });
+          const data = await response.json();
+          return data;
+        } catch (err) {
+          return { ok: false, error: '구글 스크립트 통신 실패: ' + err.message };
+        }
+      }
+
+      /* -------------------------------------------------------------------
+       * 6. 4-모드 전환 및 UI 렌더링
+       * ------------------------------------------------------------------- */
+      function renderModeTabs() {
+        document.querySelectorAll('.mode-tab').forEach((btn) => {
+          const isSelected = btn.dataset.mode === state.currentMode;
+          btn.className = isSelected
+            ? 'mode-tab px-3.5 py-2 rounded-lg text-sm font-bold whitespace-nowrap transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm'
+            : 'mode-tab px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition flex items-center gap-1.5 text-slate-600 hover:bg-slate-100';
+        });
+      }
+
+      function renderHeaderStatus() {
+        const dot = document.getElementById('gasStatusDot');
+        const label = document.getElementById('gasStatusLabel');
+        const isConfigured = Boolean(state.config.gasUrl && state.config.gasToken);
+        dot.className = isConfigured ? 'w-2 h-2 rounded-full bg-emerald-500' : 'w-2 h-2 rounded-full bg-amber-400';
+        label.textContent = isConfigured ? 'GAS 연결됨 · 설정' : 'GAS·AI 연결 설정';
+        document.getElementById('headerAiEngineBadge').textContent =
+          AI_ENGINE_LABELS[state.config.aiEngine] || AI_ENGINE_LABELS.gas_gemini_free;
+      }
+
+      function renderRecentWorkspaces() {
+        const list = Object.values(state.workspaces).sort((a, b) =>
+          String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
+        );
+        const box = document.getElementById('recentWorkspacesBox');
+        const container = document.getElementById('recentWorkspacesList');
+
+        if (list.length === 0) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        box.classList.remove('hidden');
+        container.innerHTML = '';
+        list.slice(0, 6).forEach((ws) => {
+          const modeInfo = MODE_LABELS[ws.mode] || MODE_LABELS.subject;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/30 transition bg-white space-y-1';
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-indigo-700">${modeInfo.icon} ${modeInfo.name}</span>
+              <span class="text-[10px] text-slate-400">${ws.syncedToGas ? '☁️ GAS 연동' : '💾 로컬 백업'}</span>
+            </div>
+            <div class="text-xs font-bold text-slate-900 truncate">${ws.tab1Name}</div>
+            <div class="text-[11px] text-slate-500 truncate">탭 2: ${ws.tab2Name}</div>
+          `;
+          card.addEventListener('click', () => {
+            state.activeWorkspaceId = ws.workspaceId;
+            state.currentMode = ws.mode;
+            state.activeTab = 'tab1';
+            scheduleLocalBackup(true);
+            renderAll();
+            showToast('백업된 워크스페이스를 불러왔습니다.', 'success');
+          });
+          container.appendChild(card);
+        });
+      }
+
+      function renderActiveWorkspace() {
+        const ws = state.activeWorkspaceId ? state.workspaces[state.activeWorkspaceId] : null;
+        const banner = document.getElementById('activeWorkspaceBanner');
+        const welcome = document.getElementById('emptyWelcomeView');
+        const content = document.getElementById('workspaceContentArea');
+
+        if (!ws) {
+          banner.classList.add('hidden');
+          content.classList.add('hidden');
+          welcome.classList.remove('hidden');
+          renderRecentWorkspaces();
+          return;
+        }
+
+        welcome.classList.add('hidden');
+        banner.classList.remove('hidden');
+        content.classList.remove('hidden');
+
+        const modeInfo = MODE_LABELS[ws.mode] || MODE_LABELS.subject;
+        document.getElementById('wsModeBadge').textContent = `${modeInfo.icon} ${modeInfo.name}`;
+        document.getElementById('wsSyncBadge').textContent = ws.syncedToGas ? '☁️ 개인 구글 시트 동기화됨' : '💾 브라우저 로컬 백업 중';
+        document.getElementById('wsTitleText').textContent = ws.tab1Name.replace(/\s(평가요소|활동요소|기초자료)$/, '');
+        document.getElementById('wsTab1Name').textContent = ws.tab1Name;
+        document.getElementById('wsTab2Name').textContent = ws.tab2Name;
+
+        // 메타 요약 카드 3개
+        const meta = ws.meta || {};
+        const summaryBar = document.getElementById('wsMetaSummaryBar');
+        let col1Html = '';
+        if (ws.mode === 'subject') {
+          const bp = computeSentenceBlueprint((meta.items || []).length);
+          col1Html = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-700 mb-1">가변 평가항목 (${(meta.items || []).length}개)</div>
+              <div class="text-slate-600">${(meta.items || []).map((i) => i.name).join(', ')}</div>
+              <div class="text-emerald-700 font-semibold mt-1">구문 공식: ${bp.sentenceCount}문장 (${bp.patternStr})</div>
+            </div>
+          `;
+        } else if (ws.mode === 'creative_auto_club') {
+          col1Html = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-700 mb-1">2026 나이스 출력 구조</div>
+              <div class="text-indigo-700 font-semibold">${meta.creativeOutputMode === 'separated' ? '영역별 개별 분리 출력' : '자율·자치 + 동아리 1개 란 통합 출력'}</div>
+              <div class="text-slate-500 mt-1">동아리: ${meta.clubName || '학생별 개별 입력'}</div>
+            </div>
+          `;
+        } else if (ws.mode === 'creative_career') {
+          col1Html = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-700 mb-1">진로활동 중점 목표</div>
+              <div class="text-slate-600">${meta.careerFocus || '학생별 흥미·특기 및 진로탐색 활동 중심'}</div>
+            </div>
+          `;
+        } else {
+          col1Html = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-700 mb-1">행발 3단계 조립 · 환각 방지</div>
+              <div class="text-rose-700 font-semibold">사실 기반 엄격 모드 + 낙인 방지 활성화</div>
+            </div>
+          `;
+        }
+
+        const actModeNames = { smart: '📏 스마트 길이 맞춤', rotate_one: '🎯 1개 순환 배정', multi: '✨ 여러 개 반영' };
+        const col2Html =
+          ws.mode === 'behavior'
+            ? `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                 <div class="font-bold text-slate-700 mb-1">크로스 시트 연동 준비</div>
+                 <div class="text-slate-600">같은 반 교과·창체 탭 2 요약 자동 참고</div>
+               </div>`
+            : `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                 <div class="font-bold text-slate-700 mb-1">다중 활동 풀 (${(meta.activities || []).length}개)</div>
+                 <div class="text-slate-600 truncate">${(meta.activities || []).join(', ') || '등록된 활동 없음'}</div>
+                 <div class="text-indigo-700 font-semibold mt-1">${actModeNames[meta.activityMode || 'smart']}</div>
+               </div>`;
+
+        const col3Html = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-700 mb-1">문체 · 척도 설정</div>
+            <div class="text-slate-600">라벨: ${meta.levelLabelStyle === 'jalham_botong' ? '잘함/보통/노력요함' : '상/중/하'} · ${meta.softLanding ? '소프트 랜딩 ON' : '입력 순서 유지'}</div>
+            <div class="text-slate-500 mt-1 truncate">말투 샘플: ${meta.teacherToneSample ? '등록됨' : '기본 교사체'}</div>
+          </div>
+        `;
+        summaryBar.innerHTML = col1Html + col2Html + col3Html;
+
+        // 탭 1 / 탭 2 패널 전환
+        const btn1 = document.getElementById('btnSwitchTab1');
+        const btn2 = document.getElementById('btnSwitchTab2');
+        const panel1 = document.getElementById('tab1Panel');
+        const panel2 = document.getElementById('tab2Panel');
+
+        if (state.activeTab === 'tab1') {
+          btn1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-sm';
+          btn2.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+          panel1.classList.remove('hidden');
+          panel2.classList.add('hidden');
+        } else {
+          btn2.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-indigo-700 shadow-sm';
+          btn1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900';
+          panel2.classList.remove('hidden');
+          panel1.classList.add('hidden');
+        }
+
+        // 탭 1 동적 열 미리보기 렌더링
+        const headers = buildTab1HeadersPreview(meta);
+        const headersContainer = document.getElementById('tab1DynamicHeadersPreview');
+        headersContainer.innerHTML = headers
+          .map((h) => {
+            const cls = ['학년', '반', '번호', '이름'].includes(h)
+              ? 'bg-slate-200 text-slate-800'
+              : h.includes('메모') || h.includes('사례')
+              ? 'bg-amber-100 text-amber-900'
+              : 'bg-orange-100 text-orange-900';
+            return `<span class="px-2.5 py-1 rounded-md text-xs font-semibold ${cls}">${h}</span>`;
+          })
+          .join('');
+
+        document.getElementById('tab2AiEngineText').textContent =
+          AI_ENGINE_LABELS[state.config.aiEngine] || AI_ENGINE_LABELS.gas_gemini_free;
+      }
+
+      function renderAll() {
+        renderModeTabs();
+        renderHeaderStatus();
+        renderActiveWorkspace();
+      }
+
+      /* -------------------------------------------------------------------
+       * 7. 설정 팝업 내부 동적 로직 (2022 프리셋, 가변 항목, 다중 활동 풀)
+       * ------------------------------------------------------------------- */
+      function getGradeGroup(grade) {
+        const g = Number(grade);
+        if (g <= 2) return '1-2';
+        if (g <= 4) return '3-4';
+        return '5-6';
+      }
+
+      function populateSubjectsForGrade(preferredSubject = '') {
+        const grade = document.getElementById('inputGrade').value;
+        const subjects = SUBJECTS_BY_GRADE_GROUP[getGradeGroup(grade)] || SUBJECTS_BY_GRADE_GROUP['1-2'];
+        const select = document.getElementById('inputSubject');
+        const currentVal = preferredSubject || select.value;
+
+        select.innerHTML = subjects
+          .map((subj) => `<option value="${subj}">${subj}</option>`)
+          .join('');
+
+        if (subjects.includes(currentVal)) {
+          select.value = currentVal;
+        }
+        renderDomainPresetChips();
+        updateModalSheetNamePreview();
+      }
+
+      function renderDomainPresetChips() {
+        const subject = document.getElementById('inputSubject').value;
+        const domains = CURRICULUM_2022[subject] || [];
+        const domainInput = document.getElementById('inputDomain');
+        const selectedSet = new Set(
+          domainInput.value
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        );
+
+        const container = document.getElementById('domainPresetChips');
+        container.innerHTML = '';
+
+        domains.forEach((d) => {
+          const isActive = selectedSet.has(d);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isActive
+            ? 'px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-xs transition'
+            : 'px-2.5 py-1 rounded-full text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-indigo-400 transition';
+          btn.textContent = isActive ? `✓ ${d}` : `+ ${d}`;
+          btn.addEventListener('click', () => {
+            if (selectedSet.has(d)) selectedSet.delete(d);
+            else selectedSet.add(d);
+            domainInput.value = Array.from(selectedSet).join(', ');
+            renderDomainPresetChips();
+            updateModalSheetNamePreview();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderDynamicItems() {
+        const container = document.getElementById('dynamicItemsContainer');
+        container.innerHTML = '';
+
+        state.draftItems.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+          row.innerHTML = `
+            <span class="w-6 h-6 rounded-md bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">${String.fromCharCode(65 + (idx % 26))}</span>
+            <input type="text" data-idx="${idx}" class="item-name-input flex-1 min-w-[140px] px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none" value="${item.name.replace(/"/g, '&quot;')}" placeholder="예: 발음의 정확도, 단어 이해" />
+            <select data-idx="${idx}" class="item-cat-select px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-700 focus:outline-none">
+              <option value="지식·이해" ${item.category === '지식·이해' ? 'selected' : ''}>지식·이해</option>
+              <option value="과정·기능" ${item.category === '과정·기능' ? 'selected' : ''}>과정·기능</option>
+              <option value="가치·태도" ${item.category === '가치·태도' ? 'selected' : ''}>가치·태도</option>
+            </select>
+            <button type="button" data-idx="${idx}" class="item-del-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 hover:bg-rose-50 transition ${state.draftItems.length <= 1 ? 'opacity-30 cursor-not-allowed' : ''}">
+              ✕
+            </button>
+          `;
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('.item-name-input').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            state.draftItems[Number(e.target.dataset.idx)].name = e.target.value;
+          });
+        });
+        container.querySelectorAll('.item-cat-select').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            state.draftItems[Number(e.target.dataset.idx)].category = e.target.value;
+          });
+        });
+        container.querySelectorAll('.item-del-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            if (state.draftItems.length <= 1) {
+              showToast('평가항목은 최소 1개 이상 필요합니다.', 'warn');
+              return;
+            }
+            state.draftItems.splice(Number(e.currentTarget.dataset.idx), 1);
+            renderDynamicItems();
+          });
+        });
+
+        // 구문 공식 실시간 업데이트
+        const bp = computeSentenceBlueprint(state.draftItems.length);
+        document.getElementById('syntaxFormulaPreview').innerHTML = `
+          <div>
+            <strong>📐 구문 제어 공식 자동 계산 (${bp.n}개 항목):</strong>
+            <span class="ml-1 font-bold text-emerald-700">${bp.sentenceCount}문장 [${bp.splits.join(' + ')}] → ${bp.patternStr}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-md bg-white border border-emerald-200 font-semibold">권장 글자수: ${bp.recommendedChars}</span>
+        `;
+      }
+
+      function renderActivityTags() {
+        const container = document.getElementById('activityTagsContainer');
+        if (state.draftActivities.length === 0) {
+          container.innerHTML = '<span class="text-xs text-slate-400">등록된 활동이 없습니다. 위 입력칸에 교실 활동을 추가해 보세요.</span>';
+          return;
+        }
+        container.innerHTML = '';
+        state.draftActivities.forEach((act, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200';
+          chip.innerHTML = `
+            <span>${act}</span>
+            <button type="button" data-idx="${idx}" class="text-indigo-400 hover:text-rose-600 font-bold">✕</button>
+          `;
+          chip.querySelector('button').addEventListener('click', () => {
+            state.draftActivities.splice(idx, 1);
+            renderActivityTags();
+          });
+          container.appendChild(chip);
+        });
+      }
+
+      function addActivityTagFromInput() {
+        const inp = document.getElementById('inputNewActivity');
+        const raw = inp.value.trim();
+        if (!raw) return;
+        raw
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .forEach((tag) => {
+            if (!state.draftActivities.includes(tag)) {
+              state.draftActivities.push(tag);
+            }
+          });
+        inp.value = '';
+        renderActivityTags();
+      }
+
+      function collectSetupFormMeta() {
+        const mode = state.currentMode;
+        const activityModeEl = document.querySelector('input[name="activityMode"]:checked');
+        const labelStyleEl = document.querySelector('input[name="levelLabelStyle"]:checked');
+        const creativeOutEl = document.querySelector('input[name="creativeOutputMode"]:checked');
+
+        return {
+          mode,
+          year: document.getElementById('inputYear').value,
+          semester: document.getElementById('inputSemester').value,
+          grade: document.getElementById('inputGrade').value,
+          classNum: document.getElementById('inputClassNum').value.trim() || '1',
+          subject: mode === 'subject' ? document.getElementById('inputSubject').value : '',
+          domain: mode === 'subject' ? document.getElementById('inputDomain').value.trim() : '',
+          standards: mode === 'subject' ? document.getElementById('inputStandards').value.trim() : '',
+          evalElement: mode === 'subject' ? document.getElementById('inputEvalElement').value.trim() : '',
+          items: mode === 'subject' ? state.draftItems.map((i) => ({ name: i.name.trim() || '평가항목', category: i.category })) : [],
+          creativeOutputMode: creativeOutEl ? creativeOutEl.value : 'integrated',
+          clubName: document.getElementById('inputClubName').value.trim(),
+          clubActivityDesc: document.getElementById('inputClubActivityDesc').value.trim(),
+          careerFocus: document.getElementById('inputCareerFocus').value.trim(),
+          activities: mode === 'behavior' ? [] : [...state.draftActivities],
+          activityMode: activityModeEl ? activityModeEl.value : 'smart',
+          levelLabelStyle: labelStyleEl ? labelStyleEl.value : 'sang_jung_ha',
+          softLanding: document.getElementById('chkSoftLanding').checked,
+          allowContrast: document.getElementById('chkAllowContrast').checked,
+          teacherToneSample: document.getElementById('inputTeacherToneSample').value.trim()
+        };
+      }
+
+      function updateModalSheetNamePreview() {
+        const meta = collectSetupFormMeta();
+        const names = buildTwinTabNames(meta);
+        document.getElementById('previewTab1Name').textContent = names.tab1Name;
+        document.getElementById('previewTab2Name').textContent = names.tab2Name;
+      }
+
+      function openSetupModal(editCurrent = false) {
+        state.isEditingExistingSetup = editCurrent;
+        const mode = state.currentMode;
+        const modeInfo = MODE_LABELS[mode] || MODE_LABELS.subject;
+        document.getElementById('modalModeTag').textContent = `${modeInfo.icon} ${modeInfo.name}`;
+
+        // 모드별 섹션 토글
+        document.getElementById('sectionSubjectOnly').classList.toggle('hidden', mode !== 'subject');
+        document.getElementById('sectionCreativeAutoClubOnly').classList.toggle('hidden', mode !== 'creative_auto_club');
+        document.getElementById('sectionCreativeCareerOnly').classList.toggle('hidden', mode !== 'creative_career');
+        document.getElementById('sectionBehaviorOnly').classList.toggle('hidden', mode !== 'behavior');
+        document.getElementById('sectionActivityPool').classList.toggle('hidden', mode === 'behavior');
+        document.getElementById('semesterFieldWrap').classList.toggle('opacity-50', mode !== 'subject');
+
+        // 활동 풀 타이틀/기본 추천값 조정
+        if (mode === 'creative_auto_club') {
+          document.getElementById('activityPoolTitle').textContent = '자율·자치 활동 풀 (Activity Pool) & 반영 토글';
+          if (!editCurrent) state.draftActivities = ['학급 자치회의', '1인 1역 실천', '학교폭력 예방 캠페인', '환경보호 실천'];
+        } else if (mode === 'creative_career') {
+          document.getElementById('activityPoolTitle').textContent = '진로탐색 활동 풀 (Activity Pool) & 반영 토글';
+          if (!editCurrent) state.draftActivities = ['나의 꿈 발표하기', '직업인과의 만남', '진로 적성 탐색 활동'];
+        } else if (mode === 'subject') {
+          document.getElementById('activityPoolTitle').textContent = '다중 수업 활동 풀 (Activity Pool) & 반영 토글';
+          if (!editCurrent && state.draftActivities.length === 0) {
+            state.draftActivities = ['그림책 읽기', '낱말 카드 놀이', '동시 낭송'];
+          }
+        }
+
+        // 기존 워크스페이스 수정 모드일 때 값 채우기
+        if (editCurrent && state.activeWorkspaceId && state.workspaces[state.activeWorkspaceId]) {
+          const m = state.workspaces[state.activeWorkspaceId].meta || {};
+          document.getElementById('inputYear').value = m.year || '2027';
+          document.getElementById('inputSemester').value = m.semester || '2';
+          document.getElementById('inputGrade').value = m.grade || '1';
+          document.getElementById('inputClassNum').value = m.classNum || '4';
+          populateSubjectsForGrade(m.subject || '국어');
+          document.getElementById('inputDomain').value = m.domain || '';
+          document.getElementById('inputStandards').value = m.standards || '';
+          document.getElementById('inputEvalElement').value = m.evalElement || '';
+          if (Array.isArray(m.items) && m.items.length > 0) state.draftItems = JSON.parse(JSON.stringify(m.items));
+          if (Array.isArray(m.activities)) state.draftActivities = [...m.activities];
+          document.getElementById('inputClubName').value = m.clubName || '';
+          document.getElementById('inputClubActivityDesc').value = m.clubActivityDesc || '';
+          document.getElementById('inputCareerFocus').value = m.careerFocus || '';
+          document.getElementById('chkSoftLanding').checked = m.softLanding !== false;
+          document.getElementById('chkAllowContrast').checked = Boolean(m.allowContrast);
+        } else {
+          populateSubjectsForGrade();
+        }
+
+        renderDomainPresetChips();
+        renderDynamicItems();
+        renderActivityTags();
+        updateModalSheetNamePreview();
+
+        document.getElementById('setupModalBackdrop').classList.remove('hidden');
+      }
+
+      function closeSetupModal() {
+        document.getElementById('setupModalBackdrop').classList.add('hidden');
+      }
+
+      /* -------------------------------------------------------------------
+       * 8. 설정 확정 → 중복 시트 감지 → 쌍둥이 시트 생성 및 탭 1 전환
+       * ------------------------------------------------------------------- */
+      async function handleConfirmSetup(conflictStrategy = 'check') {
+        const meta = state.pendingDuplicateMeta && conflictStrategy !== 'check'
+          ? state.pendingDuplicateMeta
+          : collectSetupFormMeta();
+
+        if (meta.mode === 'subject' && !meta.domain) {
+          showToast('평가영역을 1개 이상 선택하거나 입력해 주세요.', 'warn');
+          return;
+        }
+
+        // 교사 말투 샘플 영구 저장
+        if (meta.teacherToneSample) {
+          localStorage.setItem(STORAGE_KEYS.TONE_SAMPLE, meta.teacherToneSample);
+        }
+
+        // 기존 워크스페이스 설정 수정 모드인 경우
+        if (state.isEditingExistingSetup && state.activeWorkspaceId && state.workspaces[state.activeWorkspaceId]) {
+          const ws = state.workspaces[state.activeWorkspaceId];
+          ws.meta = meta;
+          ws.updatedAt = new Date().toISOString();
+
+          if (state.config.gasUrl && state.config.gasToken && ws.syncedToGas) {
+            const res = await callGasApi('updateWorkspaceMeta', { workspaceId: ws.workspaceId, meta });
+            if (res.ok) showToast('개인 구글 시트 메타 및 동적 열이 업데이트되었습니다.', 'success');
+          }
+          scheduleLocalBackup(true);
+          closeSetupModal();
+          renderAll();
+          showToast('평가 설정이 수정되었습니다.', 'success');
+          return;
+        }
+
+        const names = buildTwinTabNames(meta);
+
+        // 1) GAS가 연결되어 있으면 GAS 서버에 중복 체크 및 쌍둥이 시트 생성 요청
+        if (state.config.gasUrl && state.config.gasToken) {
+          showToast('개인 구글 시트와 통신 중...', 'info');
+          const res = await callGasApi('initWorkspace', { meta, conflictStrategy });
+
+          if (res.ok && res.status === 'duplicate') {
+            state.pendingDuplicateMeta = meta;
+            document.getElementById('duplicateModalMessage').innerHTML =
+              `구글 시트에 <strong>${res.tab1Name}</strong> 시트가 이미 있습니다.<br>기존 데이터를 이어서 작업하시겠습니까?`;
+            document.getElementById('duplicateModalBackdrop').classList.remove('hidden');
+            return;
+          }
+
+          if (res.ok && (res.status === 'created' || res.status === 'loaded')) {
+            const wsId = res.workspaceId;
+            state.workspaces[wsId] = {
+              workspaceId: wsId,
+              mode: meta.mode,
+              tab1Name: res.tab1Name,
+              tab2Name: res.tab2Name,
+              meta: res.meta && Object.keys(res.meta).length ? res.meta : meta,
+              tab1Rows: res.tab1Rows || [],
+              tab2Rows: res.tab2Rows || [],
+              syncedToGas: true,
+              updatedAt: new Date().toISOString()
+            };
+            state.activeWorkspaceId = wsId;
+            state.activeTab = 'tab1';
+            state.pendingDuplicateMeta = null;
+            scheduleLocalBackup(true);
+            closeSetupModal();
+            document.getElementById('duplicateModalBackdrop').classList.add('hidden');
+            renderAll();
+            showToast(
+              res.status === 'loaded'
+                ? '기존 구글 시트를 불러왔습니다!'
+                : '구글 시트 쌍둥이 2-탭 생성 완료! 입력 화면으로 전환합니다.',
+              'success'
+            );
+            return;
+          } else {
+            showToast(res.error || 'GAS 연동 오류 — 로컬 백업 모드로 생성합니다.', 'warn');
+          }
+        }
+
+        // 2) GAS 미연결 시 로컬 중복 감지 및 워크스페이스 생성
+        const existingLocal = Object.values(state.workspaces).find((w) => w.tab1Name === names.tab1Name);
+        if (existingLocal && conflictStrategy === 'check') {
+          state.pendingDuplicateMeta = meta;
+          document.getElementById('duplicateModalMessage').innerHTML =
+            `로컬 백업에 <strong>${names.tab1Name}</strong> 워크스페이스가 이미 있습니다.<br>기존 작업을 불러오시겠습니까?`;
+          document.getElementById('duplicateModalBackdrop').classList.remove('hidden');
+          return;
+        }
+
+        if (existingLocal && conflictStrategy === 'load') {
+          state.activeWorkspaceId = existingLocal.workspaceId;
+          state.activeTab = 'tab1';
+          state.pendingDuplicateMeta = null;
+          scheduleLocalBackup(true);
+          closeSetupModal();
+          document.getElementById('duplicateModalBackdrop').classList.add('hidden');
+          renderAll();
+          showToast('기존 로컬 워크스페이스를 불러왔습니다.', 'success');
+          return;
+        }
+
+        let finalTab1 = names.tab1Name;
+        let finalTab2 = names.tab2Name;
+        if (existingLocal && conflictStrategy === 'create_new') {
+          let c = 2;
+          while (Object.values(state.workspaces).some((w) => w.tab1Name === `${names.tab1Name}(${c})`)) {
+            c++;
+          }
+          finalTab1 = `${names.tab1Name}(${c})`;
+          finalTab2 = `${names.tab2Name}(${c})`;
+        }
+
+        const newId = 'LOCAL_' + Date.now();
+        state.workspaces[newId] = {
+          workspaceId: newId,
+          mode: meta.mode,
+          tab1Name: finalTab1,
+          tab2Name: finalTab2,
+          meta,
+          tab1Rows: [],
+          tab2Rows: [],
+          syncedToGas: false,
+          updatedAt: new Date().toISOString()
+        };
+        state.activeWorkspaceId = newId;
+        state.activeTab = 'tab1';
+        state.pendingDuplicateMeta = null;
+        scheduleLocalBackup(true);
+        closeSetupModal();
+        document.getElementById('duplicateModalBackdrop').classList.add('hidden');
+        renderAll();
+        showToast('평가 설정 완료! 탭 1 입력 화면으로 전환했습니다.', 'success');
+      }
+
+      /* -------------------------------------------------------------------
+       * 9. 이탈 방지(beforeunload) & 뒤로가기 방지(popstate) 보호장치
+       * ------------------------------------------------------------------- */
+      function initNavigationGuards() {
+        // 브라우저 탭 닫기/새로고침 경고
+        window.addEventListener('beforeunload', (e) => {
+          if (allowRealLeave) return;
+          e.preventDefault();
+          e.returnValue = '작업 중인 내용이 있습니다. 이 화면에서 나가시겠습니까?';
+        });
+
+        // 뒤로가기(Back) 가로채기 가드
+        try {
+          window.history.pushState({ appGuard: true }, '', window.location.href);
+          window.addEventListener('popstate', () => {
+            if (allowRealLeave) return;
+            window.history.pushState({ appGuard: true }, '', window.location.href);
+            document.getElementById('leaveGuardModalBackdrop').classList.remove('hidden');
+          });
+        } catch (err) {
+          console.warn('History API 제한 환경:', err);
+        }
+
+        document.getElementById('btnStayOnPage').addEventListener('click', () => {
+          document.getElementById('leaveGuardModalBackdrop').classList.add('hidden');
+        });
+        document.getElementById('btnLeavePage').addEventListener('click', () => {
+          allowRealLeave = true;
+          scheduleLocalBackup(true);
+          document.getElementById('leaveGuardModalBackdrop').classList.add('hidden');
+          window.history.back();
+        });
+      }
+
+      /* -------------------------------------------------------------------
+       * 10. 이벤트 바인딩 & 초기화
+       * ------------------------------------------------------------------- */
+      function bindEvents() {
+        // 상단 4-모드 전환
+        document.querySelectorAll('.mode-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.currentMode = btn.dataset.mode;
+            renderModeTabs();
+            // 해당 모드의 최근 워크스페이스가 있으면 안내
+            showToast(`${MODE_LABELS[state.currentMode].name} 모드로 전환했습니다.`, 'info');
+          });
+        });
+
+        // 설정 팝업 열기 버튼들
+        document.getElementById('btnOpenSetupModal').addEventListener('click', () => openSetupModal(false));
+        document.getElementById('btnWelcomeStart').addEventListener('click', () => openSetupModal(false));
+        document.getElementById('btnEditCurrentSetup').addEventListener('click', () => openSetupModal(true));
+
+        // 설정 팝업 바깥 클릭 닫힘 방지 보호장치!
+        const setupBackdrop = document.getElementById('setupModalBackdrop');
+        const setupCard = document.getElementById('setupModalCard');
+        setupBackdrop.addEventListener('click', (e) => {
+          if (e.target === setupBackdrop) {
+            setupCard.classList.remove('animate-shake');
+            void setupCard.offsetWidth; // reflow
+            setupCard.classList.add('animate-shake');
+            showToast('🛡️ 입력 보호: 빈 공간을 눌러도 닫히지 않습니다. [확인] 또는 [닫기]를 눌러주세요.', 'warn');
+          }
+        });
+
+        // ESC 키 닫힘 방지 보호장치
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !setupBackdrop.classList.contains('hidden')) {
+            e.preventDefault();
+            showToast('🛡️ ESC 키 닫힘이 차단되어 있습니다. 버튼을 사용해 주세요.', 'warn');
+          }
+        });
+
+        document.getElementById('btnCloseSetupModal').addEventListener('click', closeSetupModal);
+        document.getElementById('btnCancelSetupModal').addEventListener('click', closeSetupModal);
+        document.getElementById('btnConfirmSetupModal').addEventListener('click', () => handleConfirmSetup('check'));
+
+        // 중복 시트 감지 모달 버튼
+        document.getElementById('btnDupLoadExisting').addEventListener('click', () => handleConfirmSetup('load'));
+        document.getElementById('btnDupCreateNew').addEventListener('click', () => handleConfirmSetup('create_new'));
+        document.getElementById('btnDupCancel').addEventListener('click', () => {
+          document.getElementById('duplicateModalBackdrop').classList.add('hidden');
+        });
+
+        // 학년·과목·영역·학급정보 변경 시 실시간 미리보기 갱신
+        document.getElementById('inputGrade').addEventListener('change', () => populateSubjectsForGrade());
+        document.getElementById('inputSubject').addEventListener('change', () => {
+          document.getElementById('inputDomain').value = '';
+          renderDomainPresetChips();
+          updateModalSheetNamePreview();
+        });
+        ['inputYear', 'inputSemester', 'inputClassNum', 'inputDomain'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', () => {
+            if (id === 'inputDomain') renderDomainPresetChips();
+            updateModalSheetNamePreview();
+          });
+        });
+
+        // 가변 평가항목 추가
+        document.getElementById('btnAddEvalItem').addEventListener('click', () => {
+          state.draftItems.push({ name: `평가항목 ${state.draftItems.length + 1}`, category: '과정·기능' });
+          renderDynamicItems();
+        });
+
+        // 다중 활동 태그 추가
+        document.getElementById('btnAddActivityTag').addEventListener('click', addActivityTagFromInput);
+        document.getElementById('inputNewActivity').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addActivityTagFromInput();
+          }
+        });
+
+        // 탭 1 / 탭 2 전환
+        document.getElementById('btnSwitchTab1').addEventListener('click', () => {
+          state.activeTab = 'tab1';
+          renderActiveWorkspace();
+        });
+        document.getElementById('btnSwitchTab2').addEventListener('click', () => {
+          state.activeTab = 'tab2';
+          renderActiveWorkspace();
+        });
+
+        // 즉시 백업 버튼
+        document.getElementById('btnManualSave').addEventListener('click', () => {
+          scheduleLocalBackup(true);
+          showToast('현재 작업 내용이 안전하게 백업되었습니다.', 'success');
+        });
+
+        // GAS·AI 연결 설정 모달
+        const openSettings = () => {
+          document.getElementById('cfgGasUrl').value = state.config.gasUrl || '';
+          document.getElementById('cfgGasToken').value = state.config.gasToken || '';
+          const radio = document.querySelector(`input[name="cfgAiEngine"][value="${state.config.aiEngine}"]`);
+          if (radio) radio.checked = true;
+          document.getElementById('settingsModalBackdrop').classList.remove('hidden');
+        };
+        const closeSettings = () => document.getElementById('settingsModalBackdrop').classList.add('hidden');
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
+        document.getElementById('btnWelcomeConnect').addEventListener('click', openSettings);
+        document.getElementById('btnCloseSettingsModal').addEventListener('click', closeSettings);
+        document.getElementById('btnCancelSettings').addEventListener('click', closeSettings);
+
+        document.getElementById('btnSaveSettings').addEventListener('click', () => {
+          state.config.gasUrl = document.getElementById('cfgGasUrl').value.trim();
+          state.config.gasToken = document.getElementById('cfgGasToken').value.trim();
+          const checkedEngine = document.querySelector('input[name="cfgAiEngine"]:checked');
+          state.config.aiEngine = checkedEngine ? checkedEngine.value : 'gas_gemini_free';
+          scheduleLocalBackup(true);
+          renderHeaderStatus();
+          renderActiveWorkspace();
+          closeSettings();
+          showToast('GAS 및 AI 엔진 설정이 저장되었습니다.', 'success');
+        });
+
+        document.getElementById('btnTestGasConnection').addEventListener('click', async () => {
+          const tempUrl = document.getElementById('cfgGasUrl').value.trim();
+          const tempToken = document.getElementById('cfgGasToken').value.trim();
+          const resEl = document.getElementById('gasTestResultText');
+          if (!tempUrl || !tempToken) {
+            resEl.textContent = '⚠️ 웹 앱 URL과 비밀 토큰을 모두 입력해 주세요.';
+            resEl.className = 'text-xs text-amber-600 font-semibold';
+            return;
+          }
+          state.config.gasUrl = tempUrl;
+          state.config.gasToken = tempToken;
+          resEl.textContent = '연결 확인 중...';
+          resEl.className = 'text-xs text-indigo-600 font-semibold';
+          const res = await callGasApi('ping');
+          if (res.ok) {
+            resEl.textContent = `✅ 연결 성공! (${res.spreadsheetName})`;
+            resEl.className = 'text-xs text-emerald-600 font-bold';
+            scheduleLocalBackup(true);
+            renderHeaderStatus();
+          } else {
+            resEl.textContent = `❌ 연결 실패: ${res.error}`;
+            resEl.className = 'text-xs text-rose-600 font-semibold';
+          }
+        });
+      }
+
+      // 부트스트랩 실행
+      loadFromLocalStorage();
+      initNavigationGuards();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
